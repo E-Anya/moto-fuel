@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>機車油耗計算機</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#e9ebe6;--card:#f8f9f6;--ink:#1c2226;--mute:#5d676c;--line:#cfd4cd;--acc:#f0b90b;--acc-ink:#1c2226;--teal:#1b6b73;--gauge:#1c2226;--gauge-ink:#f4f1e6;--danger:#b3372c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181b;--card:#1d2327;--ink:#eceee8;--mute:#9aa4a9;--line:#2f383d;--acc:#f0b90b;--teal:#5cc0c9;--gauge:#0c0f11;--gauge-ink:#f4f1e6;--danger:#ef7a6e}}
+:root[data-theme="dark"]{--bg:#14181b;--card:#1d2327;--ink:#eceee8;--mute:#9aa4a9;--line:#2f383d;--teal:#5cc0c9;--gauge:#0c0f11;--danger:#ef7a6e}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:560px;margin:0 auto;padding:28px 16px 56px}
+h1{font-size:1.5rem;margin:0 0 4px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 20px;font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font-size:1.05rem;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+label{display:block;font-size:.82rem;color:var(--mute);margin-bottom:4px}
+input{width:100%;font:inherit;font-size:1.05rem;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.gauge{background:var(--gauge);color:var(--gauge-ink);border-radius:12px;padding:18px;margin-top:16px;text-align:center}
+.big{font:700 3.6rem/1 "Barlow Condensed","Noto Sans TC",sans-serif;color:var(--acc);letter-spacing:.02em}
+.big small{font-size:1.2rem;color:var(--gauge-ink);margin-left:6px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;font-size:.85rem}
+.stats b{display:block;font:600 1.3rem "Barlow Condensed","Noto Sans TC",sans-serif;color:var(--gauge-ink)}
+.stats span{opacity:.7}
+.hint{color:var(--mute);font-size:.85rem;margin:10px 0 0}
+.btn{font:inherit;font-weight:700;border:0;border-radius:8px;padding:11px 16px;cursor:pointer;background:var(--acc);color:var(--acc-ink);margin-top:14px;width:100%}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.link{background:none;border:0;color:var(--mute);cursor:pointer;font:inherit;font-size:.85rem;text-decoration:underline;padding:4px}
+.avg{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.avg strong{font:700 1.8rem "Barlow Condensed","Noto Sans TC",sans-serif;color:var(--teal)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500;font-size:.82rem}
+td.del button{background:none;border:0;color:var(--danger);cursor:pointer;font-size:1rem;padding:2px 6px}
+.empty{color:var(--mute);text-align:center;padding:12px 0;margin:0}
+.trip{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.out{font-size:.95rem;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>機車油耗計算機</h1>
+<p class="sub">加滿油後，填入這次騎的里程和加的油量，就能算出油耗。</p>
+
+<section class="card" aria-labelledby="t1">
+<h2 id="t1">這次加油</h2>
+<div class="grid">
+<div><label for="km">行駛里程（km）</label><input id="km" type="number" inputmode="decimal" min="0" step="any" placeholder="120"></div>
+<div><label for="lt">加油量（公升）</label><input id="lt" type="number" inputmode="decimal" min="0" step="any" placeholder="2.8"></div>
+<div><label for="pr">油價（元/公升）</label><input id="pr" type="number" inputmode="decimal" min="0" step="any" placeholder="31.5"></div>
+</div>
+<div class="gauge" aria-live="polite">
+<div class="big"><span id="kpl">--</span><small>km/L</small></div>
+<div class="stats">
+<div><b id="cpk">--</b><span>每公里（元）</span></div>
+<div><b id="lph">--</b><span>百公里耗油（L）</span></div>
+<div><b id="cph">--</b><span>百公里花費（元）</span></div>
+</div>
+</div>
+<p class="hint">油價可不填，不填就不計算花費。要準確，請每次都加到同樣的滿位。</p>
+<button class="btn" id="save" disabled>存入紀錄</button>
+</section>
+
+<section class="card" aria-labelledby="t2">
+<h2 id="t2">油耗紀錄</h2>
+<div class="avg"><span>平均油耗</span><strong id="avg">--</strong></div>
+<div class="scroll">
+<table><thead><tr><th>日期</th><th>里程</th><th>油量</th><th>km/L</th><th><span class="sr" hidden>刪除</span></th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<p class="empty" id="empty">還沒有紀錄。算好一筆後按「存入紀錄」。</p>
+<button class="link" id="clear" hidden>清除全部紀錄</button>
+<p class="hint">平均油耗用「總里程 ÷ 總油量」計算，比單純平均每筆更準。紀錄只存在這台裝置的瀏覽器。</p>
+</section>
+
+<section class="card" aria-labelledby="t3">
+<h2 id="t3">預估一趟要花多少</h2>
+<div class="trip">
+<div><label for="tk">預計騎乘（km）</label><input id="tk" type="number" inputmode="decimal" min="0" step="any" placeholder="300"></div>
+<div><label for="tp">油價（元/公升）</label><input id="tp" type="number" inputmode="decimal" min="0" step="any" placeholder="31.5"></div>
+</div>
+<div class="out" id="tout">有平均油耗後，這裡會算出需要的油量與費用。</div>
+</section>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var KEY="moto-fuel-log",log=[];
+try{log=JSON.parse(localStorage.getItem(KEY)||"[]")||[]}catch(e){log=[]}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(log))}catch(e){}}
+function n(v){var x=parseFloat(v);return isFinite(x)&&x>0?x:0}
+function f(x,d){return x.toFixed(d)}
+function avgKpl(){var k=0,l=0;log.forEach(function(r){k+=r.km;l+=r.lt});return l>0?k/l:0}
+function calc(){
+var km=n($("km").value),lt=n($("lt").value),pr=n($("pr").value);
+var ok=km>0&&lt>0;
+$("save").disabled=!ok;
+if(!ok){["kpl","cpk","lph","cph"].forEach(function(i){$(i).textContent="--"});return}
+var kpl=km/lt;
+$("kpl").textContent=f(kpl,1);
+$("lph").textContent=f(100/kpl,2);
+if(pr){$("cpk").textContent=f(pr/kpl,2);$("cph").textContent=f(pr*100/kpl,0)}else{$("cpk").textContent="--";$("cph").textContent="--"}
+}
+function trip(){
+var a=avgKpl(),d=n($("tk").value),p=n($("tp").value||$("pr").value);
+var o=$("tout");
+if(!a){o.textContent="有平均油耗後，這裡會算出需要的油量與費用。";return}
+if(!d){o.textContent="平均油耗 "+f(a,1)+" km/L。輸入預計里程就能估算。";return}
+var L=d/a;
+o.textContent="以平均 "+f(a,1)+" km/L 估算，約需 "+f(L,1)+" 公升"+(p?"，花費約 "+Math.round(L*p)+" 元。":"。填入油價可估算費用。");
+}
+function render(){
+var tb=$("rows");tb.innerHTML="";
+log.forEach(function(r,i){
+var tr=document.createElement("tr");
+[r.date,f(r.km,1),f(r.lt,2),f(r.km/r.lt,1)].forEach(function(t){var td=document.createElement("td");td.textContent=t;tr.appendChild(td)});
+var td=document.createElement("td");td.className="del";
+var b=document.createElement("button");b.textContent="✕";b.setAttribute("aria-label","刪除這筆紀錄");
+b.onclick=function(){log.splice(i,1);persist();render()};
+td.appendChild(b);tr.appendChild(td);tb.appendChild(tr);
+});
+var a=avgKpl();
+$("avg").textContent=a?f(a,1)+" km/L":"--";
+$("empty").hidden=log.length>0;
+$("clear").hidden=log.length===0;
+trip();
+}
+$("save").onclick=function(){
+var km=n($("km").value),lt=n($("lt").value);
+if(!(km>0&&lt>0))return;
+var d=new Date();
+log.unshift({date:(d.getMonth()+1)+"/"+d.getDate(),km:km,lt:lt});
+persist();render();
+$("km").value="";$("lt").value="";calc();
+};
+$("clear").onclick=function(){if(confirm("確定要清除全部紀錄嗎？")){log=[];persist();render()}};
+["km","lt","pr"].forEach(function(i){$(i).addEventListener("input",calc)});
+["tk","tp"].forEach(function(i){$(i).addEventListener("input",trip)});
+$("pr").addEventListener("input",trip);
+calc();render();
+})();
+</script>
+</body>
+</html>
